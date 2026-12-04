@@ -1,0 +1,138 @@
+module;
+
+import std;
+
+export module nx.test;
+
+export namespace nx::test
+{
+
+enum class test_status : std::uint8_t
+{
+    passed,
+    failed,
+};
+
+enum class assertion_status : std::uint8_t
+{
+    passed,
+    failed,
+};
+
+enum class failure_severity : std::uint8_t
+{
+    non_fatal,
+    fatal,
+};
+
+struct assertion_result
+{
+    assertion_status status{assertion_status::passed};
+    failure_severity severity{failure_severity::non_fatal};
+
+    std::string expression;
+    std::string actual;
+    std::string expected;
+    std::string message;
+
+    std::source_location location = std::source_location::current();
+
+    [[nodiscard]]
+    bool passed() const noexcept
+    {
+        return status == assertion_status::passed;
+    }
+};
+
+struct test_result
+{
+    std::string name;
+    test_status status{test_status::passed};
+
+    std::vector<assertion_result> assertions;
+
+    std::chrono::nanoseconds duration{0};
+    std::string exception_message;
+
+    [[nodiscard]]
+    bool passed() const noexcept
+    {
+        return status == test_status::passed;
+    }
+
+    [[nodiscard]]
+    std::size_t failure_count() const noexcept
+    {
+        std::size_t count = 0;
+
+        for (const auto &assertion : assertions)
+        {
+            if (!assertion.passed())
+            {
+                ++count;
+            }
+        }
+
+        return count;
+    }
+};
+
+struct test_report
+{
+    std::string suite_name;
+    std::vector<test_result> tests;
+
+    [[nodiscard]]
+    std::size_t passed() const noexcept
+    {
+        std::size_t count = 0;
+
+        for (const auto &test : tests)
+        {
+            if (test.passed())
+            {
+                ++count;
+            }
+        }
+
+        return count;
+    }
+
+    [[nodiscard]]
+    std::size_t failed() const noexcept
+    {
+        return tests.size() - passed();
+    }
+
+    [[nodiscard]]
+    std::size_t total() const noexcept
+    {
+        return tests.size();
+    }
+
+    [[nodiscard]]
+    std::size_t failure_count() const noexcept
+    {
+        std::size_t count = 0;
+
+        for (const auto &test : tests)
+        {
+            count += test.failure_count();
+        }
+
+        return count;
+    }
+
+    [[nodiscard]]
+    bool passed_all() const noexcept
+    {
+        return failed() == 0;
+    }
+};
+
+namespace detail
+{
+
+}; // namespace detail
+
+} // namespace nx::test
